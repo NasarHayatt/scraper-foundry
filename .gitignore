@@ -6,3 +6,6 @@ output/
 *.log
 package-lock.json
 docs/slides/png/
+jobs/_selftest/
+jobs/*/.sandbox/
+jobs/oc-trial/

@@ -8,6 +8,7 @@ Hard contract:
 - Follow spec.pagination until you have maxItems rows or the source runs out. Default maxItems to spec.input.maxItems.default.
 - Send a descriptive User-Agent header. Retry a failed request once. Throw a clear Error if the first page fails.
 - For HTML, parse with regular expressions or simple string scanning; keep it robust to whitespace.
+- Base every selector on the SOURCE EVIDENCE below (what the URL returns right now), not on memory. Class attributes often hold several classes (class="athing submission"), so match a class with a pattern like class="[^"]*\bathing\b[^"]*", never an exact class string.
 - Call log(message) for progress (it is optional to use).
 
 Reply with ONE fenced ```javascript block and nothing else.
@@ -16,4 +17,9 @@ Reply with ONE fenced ```javascript block and nothing else.
 Spec (iteration {{iteration}}):
 ```json
 {{spec}}
+```
+
+SOURCE EVIDENCE (live fetch of the first target URL, scripts and styles removed):
+```
+{{evidence}}
 ```

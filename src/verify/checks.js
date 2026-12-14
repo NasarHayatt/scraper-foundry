@@ -136,10 +136,21 @@ export async function verifyOutput({ spec, run, maxItems, builderRowCount }) {
     if (sc?.field && rows.length) {
         const url = sc.url || spec.targetUrls?.[0];
         const n = Math.max(1, Math.min(sc.samples || 3, rows.length));
-        const picks = rows.slice(0, n).map((r) => r?.[sc.field]).filter((v) => !isEmpty(v));
+        // Sample from the middle of the first page: on fast moving feeds the newest rows
+        // can appear between the scraper run and the live fetch, the oldest can drop off.
+        const firstPage = rows.slice(0, Math.min(rows.length, 30));
+        const step = Math.max(1, Math.floor(firstPage.length / (n + 1)));
+        const picks = Array.from({ length: n }, (_, i) => firstPage[Math.min(firstPage.length - 1, step * (i + 1))])
+            .map((r) => r?.[sc.field]).filter((v) => !isEmpty(v));
         try {
-            const live = await liveHaystack(url);
-            const hits = picks.filter((v) => live.haystack.includes(normalise(v)));
+            let live = await liveHaystack(url);
+            let hits = picks.filter((v) => live.haystack.includes(normalise(v)));
+            if (hits.length < picks.length) {
+                await new Promise((r) => setTimeout(r, 1500));
+                live = await liveHaystack(url);
+                const retry = picks.filter((v) => live.haystack.includes(normalise(v)));
+                if (retry.length > hits.length) hits = retry;
+            }
             const need = n >= 3 ? n - 1 : n;
             stats.spotCheck = { url, field: sc.field, checked: picks.length, matched: hits.length, status: live.status };
             if (hits.length < need) {

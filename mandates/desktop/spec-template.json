@@ -1,0 +1,22 @@
+{
+  "name": "example-job",
+  "title": "Example Job",
+  "description": "One sentence on what is scraped.",
+  "targetUrls": ["https://example.com/list", "https://example.com/list?page=2"],
+  "sourceType": "html",
+  "pagination": { "type": "page-param", "param": "p", "start": 1, "maxPages": 2, "notes": "How the pages are reached." },
+  "fields": [
+    { "name": "id", "type": "string", "required": true, "description": "Where it comes from." },
+    { "name": "title", "type": "string", "required": true, "description": "Where it comes from." },
+    { "name": "score", "type": ["integer", "null"], "required": false, "description": "Where it comes from." }
+  ],
+  "acceptance": {
+    "minRows": 40,
+    "maxRows": 200,
+    "requiredNonEmpty": ["id", "title"],
+    "uniqueKey": "id",
+    "spotCheck": { "url": "https://example.com/list", "field": "title", "samples": 3 }
+  },
+  "input": { "maxItems": { "type": "integer", "default": 100, "description": "Maximum rows to return." } },
+  "notes": "Selectors seen in the probe output."
+}

@@ -25,6 +25,7 @@ export function createOpenAICompatLLM({ baseUrl, apiKey, model, temperature, max
                         model,
                         temperature,
                         max_tokens: maxTokens,
+                        frequency_penalty: Number(process.env.LLM_FREQUENCY_PENALTY ?? 0.3),
                         messages: [
                             { role: 'system', content: system },
                             { role: 'user', content: user },

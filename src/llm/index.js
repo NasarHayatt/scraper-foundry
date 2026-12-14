@@ -28,6 +28,8 @@ export function extractCode(text) {
     const withExport = blocks.find((b) => /export\s+default/.test(b));
     if (withExport) return withExport.trim() + '\n';
     if (blocks.length) return blocks.sort((a, b) => b.length - a.length)[0].trim() + '\n';
+    const unclosed = /```(?:javascript|js|mjs)?[^\n]*\n([\s\S]*)$/i.exec(text);
+    if (unclosed && /export\s+default/.test(unclosed[1])) return unclosed[1].replace(/\n?```\s*$/, '').trim() + '\n';
     if (/export\s+default/.test(text)) return text.trim() + '\n';
     throw new Error('Model reply did not contain a code block');
 }

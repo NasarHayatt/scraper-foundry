@@ -5,13 +5,15 @@ import { renderPrompt } from '../prompts.js';
 import { extractJson } from '../llm/index.js';
 import { bus } from '../bus.js';
 import { config } from '../config.js';
+import { cleanForEvidence } from './evidence.js';
 
 async function probe(url) {
     if (!url) return { status: 'n/a', type: 'n/a', body: '(no URL in the request; infer the best public source)' };
     try {
         const res = await fetch(url, { headers: { 'user-agent': 'scraper-foundry-planner/0.1' }, signal: AbortSignal.timeout(15000) });
         const body = await res.text();
-        return { status: res.status, type: res.headers.get('content-type') || '', body: body.slice(0, 3000) };
+        const type = res.headers.get('content-type') || '';
+        return { status: res.status, type, body: cleanForEvidence(body, type).slice(0, 6000) };
     } catch (err) {
         return { status: 'error', type: '', body: `probe failed: ${err.message}` };
     }
@@ -25,6 +27,9 @@ export function normaliseSpec(spec) {
     spec.description = spec.description || spec.title;
     spec.pagination = spec.pagination || { type: 'none' };
     spec.acceptance = { minRows: 1, requiredNonEmpty: spec.fields.filter((f) => f.required).map((f) => f.name), ...(spec.acceptance || {}) };
+    // A single page source cannot be asked for more rows than one page holds.
+    // Planners guess high (GitHub Trending has 12 rows, not 20), so cap it.
+    if ((spec.pagination.type || 'none') === 'none' && spec.acceptance.minRows > 10) spec.acceptance.minRows = 10;
     spec.input = spec.input || { maxItems: { type: 'integer', default: 100, description: 'Maximum rows' } };
     return spec;
 }

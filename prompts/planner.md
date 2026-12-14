@@ -5,7 +5,7 @@ Rules:
 - Prefer a public JSON API or feed over HTML when the site offers one (look at the probe below).
 - Every field needs a JSON type. Use ["string","null"] for values that can legitimately be missing.
 - Acceptance tests must be checkable by a machine: a minimum row count, required non-empty fields, a unique key, and a spot check field whose values appear verbatim on the spot check URL.
-- Keep minRows realistic for the pagination you describe.
+- Keep minRows realistic for the pagination you describe. For a single page with no pagination, count the repeated items you can see in the probe and set minRows below that count (10 at most).
 - Reply with ONE fenced ```json block and nothing else.
 
 Spec format:
@@ -35,5 +35,5 @@ Request from the room:
 Probe of the first URL in the request ({{probeUrl}}):
 content-type: {{probeType}}
 status: {{probeStatus}}
-first bytes:
+cleaned body excerpt (scripts and styles removed):
 {{probeBody}}

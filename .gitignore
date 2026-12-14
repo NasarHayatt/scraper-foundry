@@ -5,3 +5,4 @@ output/
 .band-workspaces/
 *.log
 package-lock.json
+docs/slides/png/

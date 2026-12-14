@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scraper Foundry</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #0b0f1a; }
+body {
+  font-family: "Segoe UI", "Inter", Arial, sans-serif;
+  color: #e6e9f2;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.slide {
+  width: 1280px; height: 720px; position: relative; overflow: hidden;
+  padding: 64px 80px 70px;
+  background: radial-gradient(circle at 85% 10%, rgba(56,189,248,0.10), transparent 45%),
+              radial-gradient(circle at 5% 95%, rgba(167,139,250,0.10), transparent 45%),
+              #0b0f1a;
+  page-break-after: always; break-after: page;
+}
+.slide:last-child { page-break-after: auto; break-after: auto; }
+.kicker { font-size: 15px; letter-spacing: 3px; text-transform: uppercase; color: #38bdf8; font-weight: 600; margin-bottom: 14px; }
+h1 { font-size: 46px; font-weight: 700; line-height: 1.15; color: #ffffff; margin-bottom: 30px; }
+h1 .hl { color: #38bdf8; }
+p.lead { font-size: 24px; line-height: 1.5; color: #c3c9d8; }
+.footer {
+  position: absolute; left: 80px; right: 80px; bottom: 28px;
+  display: flex; justify-content: space-between; font-size: 13px; color: #5b6478; letter-spacing: 1px;
+}
+.card {
+  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 14px; padding: 24px 26px;
+}
+.card h3 { font-size: 21px; color: #fff; margin-bottom: 10px; }
+.card p, .card li { font-size: 17px; line-height: 1.5; color: #b8bfd0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; }
+ul.clean { list-style: none; }
+ul.clean li { position: relative; padding-left: 26px; margin-bottom: 12px; font-size: 20px; line-height: 1.45; color: #c3c9d8; }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: 11px; width: 10px; height: 10px; border-radius: 3px; background: #38bdf8; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-variant-ligatures: none; }
+code { background: rgba(56,189,248,0.12); color: #7dd3fc; padding: 1px 7px; border-radius: 5px; font-size: 0.92em; }
+.big { font-size: 64px; font-weight: 800; color: #fff; line-height: 1; }
+.muted { color: #8891a5; }
+
+/* Title */
+.title-slide { display: flex; flex-direction: column; justify-content: center; padding-left: 110px; }
+.title-slide h1 { font-size: 88px; margin-bottom: 22px; letter-spacing: -1px; }
+.title-slide .sub { font-size: 32px; color: #c3c9d8; margin-bottom: 46px; }
+.title-slide .sub b { color: #38bdf8; font-weight: 600; }
+.pill { display: inline-block; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); color: #c3c9d8; margin-right: 10px; }
+.bar { width: 90px; height: 6px; border-radius: 3px; background: linear-gradient(90deg,#38bdf8,#a78bfa); margin-bottom: 30px; }
+
+/* Agents */
+.agent { border-radius: 14px; padding: 18px 20px; border: 1px solid; background: rgba(255,255,255,0.03); }
+.agent .name { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.agent .job { font-size: 15.5px; line-height: 1.45; color: #b8bfd0; }
+.a-plan { border-color: #38bdf8; } .a-plan .name { color: #38bdf8; }
+.a-build { border-color: #f59e0b; } .a-build .name { color: #f59e0b; }
+.a-ver { border-color: #34d399; } .a-ver .name { color: #34d399; }
+.a-pack { border-color: #a78bfa; } .a-pack .name { color: #a78bfa; }
+
+/* Checks */
+.check { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+.check .tag { flex: 0 0 120px; font-family: Consolas, monospace; font-size: 15px; color: #34d399; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.35); border-radius: 6px; padding: 4px 8px; text-align: center; }
+.check .txt { font-size: 17px; line-height: 1.4; color: #c3c9d8; }
+
+/* Transcript */
+.term { background: #05070d; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0; overflow: hidden; }
+.term .top { background: #111726; padding: 10px 16px; font-size: 13px; color: #8891a5; display: flex; gap: 8px; align-items: center; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.term pre { font-variant-ligatures: none; font-family: Consolas, "Courier New", monospace; font-size: 15.5px; line-height: 1.62; padding: 16px 20px; white-space: pre-wrap; color: #cfd6e4; }
+.t-u { color: #e6e9f2; } .t-p { color: #38bdf8; } .t-b { color: #f59e0b; } .t-v { color: #34d399; } .t-k { color: #a78bfa; }
+</style>
+</head>
+<body>
+
+<!-- 1 Title -->
+<section class="slide title-slide">
+  <div class="kicker">Dark Factory hackathon entry</div>
+  <div class="bar"></div>
+  <h1>Scraper Foundry</h1>
+  <div class="sub">One line request in, <b>verified Apify scraper</b> out.</div>
+  <div>
+    <span class="pill">4 agents</span>
+    <span class="pill">1 BAND room</span>
+    <span class="pill">handoffs by @mention</span>
+    <span class="pill">open-weight models</span>
+  </div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>01</span></div>
+</section>
+
+<!-- 2 Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h1>Custom scrapers are slow to build,<br>and <span class="hl">LLM written scrapers fail silently</span>.</h1>
+  <div class="grid2" style="margin-top: 10px;">
+    <div class="card">
+      <h3>Hours per scraper</h3>
+      <p>Every new data source means reading markup, writing selectors, handling pagination, typing fields, testing and packaging. A developer spends hours on work that is mostly routine.</p>
+    </div>
+    <div class="card">
+      <h3>Wrong or empty data, no error</h3>
+      <p>A model asked to "write a scraper" writes selectors from memory. Sites change markup, so the code runs, returns 0 rows or the wrong fields, and nobody notices until the data is used.</p>
+    </div>
+  </div>
+  <p class="lead" style="margin-top: 34px; font-size: 22px;">What is missing is not code generation. It is <b style="color:#fff">independent verification</b> before anything ships.</p>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>02</span></div>
+</section>
+
+<!-- 3 Team -->
+<section class="slide">
+  <div class="kicker">The team</div>
+  <h1 style="margin-bottom: 18px; font-size: 42px;">4 remote agents, 1 BAND room, handoffs by @mention</h1>
+  <svg width="1120" height="330" viewBox="0 0 1120 330" xmlns="http://www.w3.org/2000/svg" style="display:block;" font-family="Segoe UI">
+    <defs>
+      <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8891a5"/></marker>
+      <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f87171"/></marker>
+      <marker id="arg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34d399"/></marker>
+    </defs>
+    <rect x="140" y="4" width="976" height="322" rx="18" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.14)" stroke-dasharray="6 6"/>
+    <text x="160" y="30" fill="#8891a5" font-size="14" letter-spacing="2">BAND ROOM</text>
+
+    <rect x="0" y="125" width="100" height="60" rx="12" fill="#111726" stroke="#5b6478"/>
+    <text x="50" y="161" fill="#e6e9f2" font-size="18" text-anchor="middle" font-weight="600">Human</text>
+    <line x1="102" y1="155" x2="176" y2="155" stroke="#8891a5" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="139" y="145" fill="#cbd2e1" font-size="13" text-anchor="middle" font-family="Consolas">@Planner</text>
+
+    <rect x="180" y="110" width="180" height="90" rx="14" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2"/>
+    <text x="270" y="148" fill="#38bdf8" font-size="22" text-anchor="middle" font-weight="700">Planner</text>
+    <text x="270" y="174" fill="#b8bfd0" font-size="14" text-anchor="middle">probes target, writes spec</text>
+
+    <line x1="362" y1="155" x2="446" y2="155" stroke="#8891a5" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="404" y="145" fill="#cbd2e1" font-size="13" text-anchor="middle" font-family="Consolas">@Builder</text>
+    <text x="404" y="174" fill="#8891a5" font-size="13" text-anchor="middle" font-family="Consolas">spec</text>
+
+    <rect x="450" y="110" width="180" height="90" rx="14" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="2"/>
+    <text x="540" y="148" fill="#f59e0b" font-size="22" text-anchor="middle" font-weight="700">Builder</text>
+    <text x="540" y="174" fill="#b8bfd0" font-size="14" text-anchor="middle">writes code, test-runs it</text>
+
+    <line x1="632" y1="155" x2="716" y2="155" stroke="#8891a5" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="674" y="145" fill="#cbd2e1" font-size="13" text-anchor="middle" font-family="Consolas">@Verifier</text>
+    <text x="674" y="174" fill="#8891a5" font-size="13" text-anchor="middle" font-family="Consolas">build</text>
+
+    <rect x="720" y="110" width="180" height="90" rx="14" fill="rgba(52,211,153,0.08)" stroke="#34d399" stroke-width="2"/>
+    <text x="810" y="148" fill="#34d399" font-size="22" text-anchor="middle" font-weight="700">Verifier</text>
+    <text x="810" y="174" fill="#b8bfd0" font-size="14" text-anchor="middle">reruns and checks</text>
+
+    <path d="M 790 202 C 770 258, 580 258, 560 204" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="675" y="262" fill="#f87171" font-size="13" text-anchor="middle" font-family="Consolas">@Builder reject + fixes (max 3 loops)</text>
+
+    <path d="M 810 108 C 810 50, 278 50, 272 106" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arg)"/>
+    <text x="540" y="58" fill="#34d399" font-size="13" text-anchor="middle" font-family="Consolas">@Planner approved</text>
+
+    <rect x="950" y="110" width="150" height="90" rx="14" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="2"/>
+    <text x="1025" y="148" fill="#a78bfa" font-size="22" text-anchor="middle" font-weight="700">Packager</text>
+    <text x="1025" y="174" fill="#b8bfd0" font-size="14" text-anchor="middle">builds Apify actor</text>
+
+    <path d="M 250 202 C 280 320, 1000 320, 1022 204" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="640" y="316" fill="#a78bfa" font-size="13" text-anchor="middle" font-family="Consolas">@Packager package approved build</text>
+  </svg>
+  <div class="grid3" style="margin-top: 14px; gap: 18px;">
+    <div class="card" style="padding: 14px 18px;"><p style="font-size:15.5px;">Each role is its own BAND remote agent with its own identity and key. No shared memory or function calls.</p></div>
+    <div class="card" style="padding: 14px 18px;"><p style="font-size:15.5px;">A handoff is a message that mentions the next agent. BAND only delivers to mentioned participants.</p></div>
+    <div class="card" style="padding: 14px 18px;"><p style="font-size:15.5px;">Job state travels in the message, so every agent can run on a different machine.</p></div>
+  </div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>03</span></div>
+</section>
+
+<!-- 4 Key idea -->
+<section class="slide">
+  <div class="kicker">The key idea</div>
+  <h1>The Verifier <span class="hl">never trusts</span> the Builder</h1>
+  <div style="display:grid; grid-template-columns: 1.15fr 1fr; gap: 40px;">
+    <div>
+      <p style="font-size:19px; line-height:1.5; color:#c3c9d8; margin-bottom: 22px;">It ignores the Builder's numbers, reruns the code in its own sandbox and checks the output against the Planner's spec:</p>
+      <div class="check"><span class="tag">runtime</span><span class="txt">the module ran without throwing</span></div>
+      <div class="check"><span class="tag">schema</span><span class="txt">every row matches the declared JSON types</span></div>
+      <div class="check"><span class="tag">row_count</span><span class="txt">within the spec's minimum and maximum</span></div>
+      <div class="check"><span class="tag">non_empty</span><span class="txt">required fields are never empty</span></div>
+      <div class="check"><span class="tag">unique</span><span class="txt">no duplicate values of the unique key</span></div>
+      <div class="check"><span class="tag">spot_check</span><span class="txt">sampled values appear on the live page, fetched independently</span></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap: 20px;">
+      <div class="card" style="border-color: rgba(248,113,113,0.45);">
+        <h3 style="color:#f87171;">On failure: reject with concrete fixes</h3>
+        <p>Each failure carries the check name, the evidence and a fix hint, sent straight back to <code>@Builder</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Bounded loop</h3>
+        <p>At most 3 build and verify loops. After that the job stops and the Planner reports the last failure to the human.</p>
+      </div>
+      <div class="card">
+        <h3>No self grading</h3>
+        <p>The Verifier cannot edit code or relax the spec. The Builder cannot approve.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>04</span></div>
+</section>
+
+<!-- 5 Lessons -->
+<section class="slide">
+  <div class="kicker">Lessons from real runs</div>
+  <h1 style="font-size: 42px;">First real runs failed for reasons a human spots in seconds</h1>
+  <div class="grid2" style="gap: 26px;">
+    <div class="card">
+      <h3 style="color:#f87171;">What went wrong</h3>
+      <ul class="clean">
+        <li style="font-size:17.5px;">Models wrote selectors from memory: Hacker News rows are now <code>class="athing submission"</code>, not <code>class="athing"</code>.</li>
+        <li style="font-size:17.5px;">The Planner asked for 20 rows from GitHub Trending, a page that shows 12. Three loops, no approval.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="color:#34d399;">What fixed it</h3>
+      <ul class="clean">
+        <li style="font-size:17.5px;"><b style="color:#fff">Live source evidence:</b> Planner and Builder read a cleaned excerpt of the real page.</li>
+        <li style="font-size:17.5px;"><b style="color:#fff">Sandbox log in rejections</b>, plus a "your parsing matches nothing" hint on 0 rows.</li>
+        <li style="font-size:17.5px;"><b style="color:#fff">Realistic row targets:</b> single page specs cap the minimum at 10.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 24px; display:flex; align-items:center; gap: 28px; border-color: rgba(52,211,153,0.45); background: rgba(52,211,153,0.06);">
+    <div class="big" style="color:#34d399; font-size: 52px;">v1</div>
+    <p style="font-size: 19px; color:#e6e9f2;">GitHub Trending <b>approved on the first build</b> with a real open-weight model: NVIDIA Nemotron 3 Ultra via the OpenRouter free tier. 12 rows, spot check 3/3.</p>
+  </div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>05</span></div>
+</section>
+
+<!-- 6 Transcript -->
+<section class="slide">
+  <div class="kicker">Live run on BAND</div>
+  <h1 style="font-size: 38px; margin-bottom: 20px;">Real model, 4 remote agents, one room</h1>
+  <div class="term">
+    <div class="top"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#f59e0b"></span><span class="dot" style="background:#34d399"></span><span style="margin-left:10px;">docs/band-room-run-real.md &nbsp;|&nbsp; nvidia/nemotron-3-ultra-550b-a55b:free via OpenRouter</span></div>
+<pre><span class="t-u">[User -&gt; Planner]</span>     @foundry-planner Scrape GitHub Trending (https://github.com/trending): repo full name,
+                      url, description, language, total stars, stars today.
+<span class="t-p">[Planner -&gt; Builder]</span>  @Builder Spec v1 for "GitHub Trending Repositories": 6 fields, pagination none,
+                      at least 10 rows
+<span class="t-b">[Builder -&gt; Verifier]</span> @Verifier Build v1 of "github-trending-repos" is ready (91 lines): my sandbox run
+                      returned 12 rows in 1.5s. Please verify.
+<span class="t-v">[Verifier -&gt; Planner]</span> @Planner Approved build v1: my own run returned 12 rows, schema, row count, required
+                      fields and uniqueness all pass, spot check 3/3 matched the live page.
+<span class="t-k">[Packager -&gt; Planner]</span> @Planner Packaged "github-trending-repos" as an Apify actor (10 files, syntax checked).
+<span class="t-p">[Planner -&gt; User]</span>     @User Done. Verified on build v1 (12 rows) and packaged. Run "apify push" there to publish.</pre>
+  </div>
+  <p style="margin-top: 18px; font-size: 16px; color:#8891a5;">Excerpt, lightly shortened. A second recorded run (mock model, real BAND transport) shows the full reject then fix loop: v1 rejected for 2 failures, v2 approved with 100 rows.</p>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>06</span></div>
+</section>
+
+<!-- 7 Safety -->
+<section class="slide">
+  <div class="kicker">Safety</div>
+  <h1>Generated code is untrusted until proven otherwise</h1>
+  <div class="grid3">
+    <div class="card">
+      <h3>Sandboxed process</h3>
+      <ul class="clean">
+        <li style="font-size:16.5px;">Separate Node process in a fresh folder</li>
+        <li style="font-size:16.5px;">Node permission model: no file writes, no child processes, no workers</li>
+        <li style="font-size:16.5px;">No eval or <code>new Function</code></li>
+        <li style="font-size:16.5px;">Wall clock timeout and 20 MB output cap</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>No secrets</h3>
+      <ul class="clean">
+        <li style="font-size:16.5px;">Model and BAND keys are never passed to generated code</li>
+        <li style="font-size:16.5px;">Clean environment for every run</li>
+        <li style="font-size:16.5px;">Publishing to Apify stays a human decision</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Independent verification</h3>
+      <ul class="clean">
+        <li style="font-size:16.5px;">Verifier reruns in its own sandbox</li>
+        <li style="font-size:16.5px;">Live spot check against the real page</li>
+        <li style="font-size:16.5px;">Packager only receives approved builds</li>
+      </ul>
+    </div>
+  </div>
+  <p class="lead" style="margin-top: 34px; font-size: 26px; color:#fff; font-weight: 600;">Nothing ships unverified.</p>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>07</span></div>
+</section>
+
+<!-- 8 Business value -->
+<section class="slide">
+  <div class="kicker">Business value</div>
+  <h1>The output is a product, not a demo</h1>
+  <div class="grid3">
+    <div class="card">
+      <div class="big" style="font-size: 40px; color:#38bdf8; margin-bottom: 14px;">Ready</div>
+      <h3>Push-ready Apify actor</h3>
+      <p>actor.json, input and dataset schemas, Dockerfile, main.js and README, syntax checked. One <code>apify push</code> to publish.</p>
+    </div>
+    <div class="card">
+      <div class="big" style="font-size: 40px; color:#a78bfa; margin-bottom: 14px;">Paid</div>
+      <h3>Pay per event marketplace</h3>
+      <p>The Apify Store charges users per result or event, so every verified actor is a product that can earn on usage.</p>
+    </div>
+    <div class="card">
+      <div class="big" style="font-size: 40px; color:#34d399; margin-bottom: 14px;">Live</div>
+      <h3>A real pipeline today</h3>
+      <p>The author already runs public Apify actors, so the factory feeds an existing marketplace presence, not a hypothetical one.</p>
+    </div>
+  </div>
+  <p class="lead" style="margin-top: 32px; font-size: 21px;">One line request to a sellable, verified scraper, with a human only at the final publish step.</p>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>08</span></div>
+</section>
+
+<!-- 9 Stack -->
+<section class="slide">
+  <div class="kicker">Stack</div>
+  <h1>Small, open and portable</h1>
+  <div class="grid2" style="gap: 22px;">
+    <div class="card"><h3>Node.js 22</h3><p>ES modules, built-in <code>fetch</code>, Node permission model for the sandbox.</p></div>
+    <div class="card"><h3><span class="mono">@band-ai/sdk</span></h3><p>Each role is a BAND remote agent. Every handoff is a <code>sendMessage</code> with a mention. A local transport mirrors the same rules for offline tests.</p></div>
+    <div class="card"><h3>Open-weight models, OpenAI compatible</h3><p>Tested on Nemotron 3 Ultra via OpenRouter, with a fallback chain (GLM, Gemma) on 429 or 5xx. Ollama or llama.cpp work without a key.</p></div>
+    <div class="card"><h3>Express + SSE dashboard</h3><p>Live transcript, agent status, spec, code diffs per iteration, Verifier reports and output table.</p></div>
+  </div>
+  <div style="margin-top: 24px;">
+    <span class="pill">MIT license</span>
+    <span class="pill">mock mode runs with no keys</span>
+    <span class="pill">unit tests via node --test</span>
+  </div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>09</span></div>
+</section>
+
+<!-- 10 Links -->
+<section class="slide title-slide">
+  <div class="kicker">Try it</div>
+  <div class="bar"></div>
+  <h1 style="font-size: 64px;">Scraper Foundry</h1>
+  <div class="sub mono" style="font-size: 30px; color:#38bdf8; margin-bottom: 30px;"><a href="https://github.com/NasarHayatt/scraper-foundry" style="color:inherit;text-decoration:none;">github.com/NasarHayatt/scraper-foundry</a></div>
+  <div class="card" style="max-width: 760px; padding: 18px 24px; margin-bottom: 40px;">
+    <p class="mono" style="font-size: 18px; color:#cfd6e4;">npm install<br>npm run demo:mock</p>
+  </div>
+  <div class="sub" style="font-size: 24px; margin-bottom: 0;">Built for the <b>Dark Factory</b> hackathon, BAND + Starfield Labs</div>
+  <div class="footer"><span>SCRAPER FOUNDRY</span><span>10</span></div>
+</section>
+
+</body>
+</html>

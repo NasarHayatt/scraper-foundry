@@ -63,3 +63,29 @@ How the Scraper Foundry factory floor works: who does what, what each agent may 
 - Generated code runs only inside the sandbox (separate process, Node permission model, no secrets in its environment, no eval, timeout, output cap).
 - The model and BAND keys are never sent to generated code.
 - Nothing is published automatically.
+
+## Seat summary
+
+| Seat | BAND handle | Harness | Model | Mandate |
+|---|---|---|---|---|
+| Planner | foundry-planner | BAND remote agent, @band-ai/sdk | Nemotron 3 Ultra (open weights) | `mandates/planner.md` |
+| Builder | foundry-builder | BAND remote agent, @band-ai/sdk | Nemotron 3 Ultra (open weights) | `mandates/builder.md` |
+| Verifier | foundry-verifier | BAND remote agent, @band-ai/sdk | deterministic checks | `mandates/verifier.md` |
+| Packager | foundry-packager | BAND remote agent, @band-ai/sdk | deterministic template | `mandates/packager.md` |
+
+## Costs
+
+- Model: OpenRouter free tier for open-weight models, so $0 per job. A job uses 2 to 4 model calls (1 spec, 1 to 3 builds).
+- BAND: free plan (one user, up to 250 rooms).
+- Sandbox runs are local Node processes, a few seconds each.
+
+## Failure handling
+
+| Failure | What happens |
+|---|---|
+| Model rate limited (429/5xx) | retry with backoff, then the next model in `LLM_FALLBACK_MODELS` |
+| Model returns no code or an unclosed fence | extraction recovers a module with `export default`, else the build fails in the sandbox and the Verifier rejects it |
+| Scraper throws, hangs or floods output | sandbox kills it (timeout, output cap) and the Verifier rejects with a `runtime` failure |
+| Parsing matches nothing (0 rows) | rejection carries the sandbox log and a "rewrite against the source evidence" hint |
+| Still failing after 3 loops | Verifier sends `give_up`, Planner reports the last failure list to the human |
+| An agent crashes on a message | it replies with an `error` payload to the sender; errors are never answered with errors, so loops cannot form |

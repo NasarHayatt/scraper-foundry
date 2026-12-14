@@ -91,16 +91,26 @@ Open http://localhost:3000. It shows the room transcript live, agent status ligh
 
 ## Real model
 
-Any OpenAI compatible endpoint works. Prompts are in `prompts/` (`planner.md`, `builder.md`, `builder-fix.md`).
+Any OpenAI compatible endpoint works. Prompts are in `prompts/` (`planner.md`, `builder.md`, `builder-fix.md`). The tested setup is NVIDIA Nemotron 3 Ultra (open weights) on the OpenRouter free tier, with a fallback chain for rate limits:
 
 ```
-LLM_BASE_URL=https://api.featherless.ai/v1
+LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=...
-LLM_MODEL=Qwen/Qwen2.5-Coder-32B-Instruct
-npm run demo:local -- "get all remote Python jobs from https://himalayas.app/jobs/api"
+LLM_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
+LLM_FALLBACK_MODELS=z-ai/glm-5.3:free,google/gemma-4-31b-it:free
+npm run demo:local -- "Scrape GitHub Trending (https://github.com/trending): repo full name, url, description, language, total stars, stars today."
 ```
 
-OpenRouter (`https://openrouter.ai/api/v1`) and a local Ollama (`http://localhost:11434/v1`, no key) work the same way.
+Calls that hit 429 or 5xx are retried with backoff, then the next model in `LLM_FALLBACK_MODELS` is tried. A local server (`http://localhost:11434/v1` for Ollama, or llama.cpp) works without a key.
+
+### Why the models do not write selectors from memory
+
+The first real runs failed for reasons a human would spot in seconds: Hacker News rows are now `class="athing submission"`, not `class="athing"`, and the Planner asked for 20 rows from a page that shows 12. Two fixes made the loop converge:
+
+- **Source evidence.** Planner and Builder both receive a cleaned live excerpt of the target (body only, scripts and styles removed). On a rejection the Builder also gets its own sandbox log and, when it returned 0 rows, an explicit "your parsing matches nothing, rewrite it against the evidence" hint.
+- **Realistic targets.** A spec with no pagination caps `minRows` at 10, so the Verifier never rejects a correct scraper for a page that simply has fewer rows.
+
+Recorded runs: `docs/band-room-run-real.md` (real model on BAND) and `docs/band-room-run-mock.md` (mock model, full reject then fix loop).
 
 ## Running on BAND
 
@@ -142,9 +152,10 @@ Network access stays open because scraping needs it. This is a process sandbox, 
 |---|---|---|
 | `TRANSPORT` | `local` | `local` or `band` (dashboard server) |
 | `MOCK_LLM` | `0` | `1` uses the canned model |
-| `LLM_BASE_URL` | `https://api.featherless.ai/v1` | OpenAI compatible endpoint |
+| `LLM_BASE_URL` | `https://api.featherless.ai/v1` | OpenAI compatible endpoint (tested: `https://openrouter.ai/api/v1`) |
 | `LLM_API_KEY` | | Key for that endpoint |
 | `LLM_MODEL` | `Qwen/Qwen2.5-Coder-32B-Instruct` | Model id |
+| `LLM_FALLBACK_MODELS`, `LLM_RETRIES` | empty, `2` | Models tried after `LLM_MODEL` on 429/5xx, retries per model |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_MS` | `0.2`, `4096`, `120000` | Sampling and timeout |
 | `MAX_LOOPS` | `3` | Verifier rejections before giving up |
 | `SANDBOX_TIMEOUT_MS` | `60000` | Per scraper run |

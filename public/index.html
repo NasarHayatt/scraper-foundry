@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scraper Foundry</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --panel2: #1c232c; --line: #2a323d; --text: #e6edf3; --muted: #8b949e;
+    --planner: #4fc3f7; --builder: #c792ea; --verifier: #7ee787; --packager: #79a7ff; --user: #ffd580;
+    --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .agents { display: flex; gap: 8px; margin-left: auto; }
+  .agent { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .agent i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .agent.working i { background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: pulse 1s infinite; }
+  .agent.connected i { background: var(--ok); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  form { display: flex; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  form input { flex: 1; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 14px; }
+  button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .meta { padding: 0 20px 8px; color: var(--muted); font-size: 12px; }
+  main { display: grid; grid-template-columns: minmax(360px, 42%) 1fr; gap: 0; height: calc(100vh - 150px); }
+  section { overflow: auto; padding: 16px 20px; }
+  #room { border-right: 1px solid var(--line); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 12px; }
+  .msg { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .msg .who { font-weight: 700; font-size: 13px; }
+  .msg .who small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .msg pre { white-space: pre-wrap; margin: 6px 0 0; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+  .chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
+  .Planner { border-left-color: var(--planner); } .Planner .who { color: var(--planner); }
+  .Builder { border-left-color: var(--builder); } .Builder .who { color: var(--builder); }
+  .Verifier { border-left-color: var(--verifier); } .Verifier .who { color: var(--verifier); }
+  .Packager { border-left-color: var(--packager); } .Packager .who { color: var(--packager); }
+  .User { border-left-color: var(--user); } .User .who { color: var(--user); }
+  .note { color: var(--muted); font-size: 12px; margin: -4px 0 10px 14px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tab { background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; font-weight: 600; }
+  .tab.active { color: var(--text); border-bottom-color: var(--planner); }
+  .tab .count { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .pane { display: none; } .pane.active { display: block; }
+  pre.code { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow: auto; font: 12.5px/1.5 ui-monospace, Consolas, monospace; margin: 0; }
+  .add { color: var(--ok); background: rgba(63,185,80,.1); display: block; } .del { color: var(--bad); background: rgba(248,81,73,.1); display: block; } .hunk { color: var(--planner); display: block; }
+  .iters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .iters button { background: var(--panel2); border: 1px solid var(--line); color: var(--text); padding: 5px 10px; font-weight: 500; }
+  .iters button.active { border-color: var(--planner); }
+  .verdict { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 12px; background: var(--panel); }
+  .verdict.pass { border-left: 4px solid var(--ok); } .verdict.fail { border-left: 4px solid var(--bad); }
+  .verdict h3 { margin: 0 0 8px; font-size: 14px; }
+  .verdict li { margin-bottom: 6px; } .verdict .hint { color: var(--muted); font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin-bottom: 14px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .banner { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; }
+  .banner.ok { background: rgba(63,185,80,.15); color: var(--ok); } .banner.bad { background: rgba(248,81,73,.15); color: var(--bad); }
+  .empty { color: var(--muted); font-style: italic; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } #room { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Scraper Foundry <span>agents that plan, build and verify scrapers through one room</span></h1>
+  <div class="agents" id="agents"></div>
+</header>
+<form id="runForm">
+  <input id="request" placeholder="Describe the data you need, e.g. latest Hacker News stories with title, link and points" autocomplete="off">
+  <button id="runBtn" type="submit">Run factory</button>
+</form>
+<div class="meta" id="meta">connecting...</div>
+<main>
+  <section id="room">
+    <h2>Room transcript</h2>
+    <div id="transcript"><div class="empty">No messages yet. Start a job above.</div></div>
+  </section>
+  <section id="right">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-pane="spec">Spec</button>
+      <button class="tab" data-pane="code">Code <span class="count" id="codeCount"></span></button>
+      <button class="tab" data-pane="verify">Verification <span class="count" id="verifyCount"></span></button>
+      <button class="tab" data-pane="output">Output <span class="count" id="outputCount"></span></button>
+    </div>
+    <div class="pane active" id="pane-spec"><div class="empty">The Planner's spec appears here.</div></div>
+    <div class="pane" id="pane-code"><div class="empty">Each Builder iteration and its diff appear here.</div></div>
+    <div class="pane" id="pane-verify"><div class="empty">Verifier reports appear here.</div></div>
+    <div class="pane" id="pane-output"><div class="empty">The approved output appears here.</div></div>
+  </section>
+</main>
+<script>
+const ROLES = ['Planner', 'Builder', 'Verifier', 'Packager'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let state;
+
+function resetState() {
+  state = { codes: [], verdicts: [], selected: null, showDiff: true, spec: null, output: null, packaged: null, final: null, builds: {} };
+  $('transcript').innerHTML = '<div class="empty">No messages yet. Start a job above.</div>';
+  ['spec', 'code', 'verify', 'output'].forEach((p) => ($('pane-' + p).innerHTML = '<div class="empty">Waiting...</div>'));
+  ['codeCount', 'verifyCount', 'outputCount'].forEach((id) => ($(id).textContent = ''));
+}
+
+function renderAgents(status = {}) {
+  $('agents').innerHTML = ROLES.map((r) => `<span class="agent ${status[r] || ''}"><i></i>${r}</span>`).join('');
+}
+const agentStatus = {};
+
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.pane)));
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.pane === name));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + name));
+}
+
+function addMessage(e) {
+  const t = $('transcript');
+  if (t.querySelector('.empty')) t.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'msg ' + e.from;
+  const chip = e.payloadType ? `<span class="chip">${esc(e.payloadType)} ${(e.payloadBytes / 1024).toFixed(1)} KB</span>` : '';
+  const time = new Date(e.ts).toLocaleTimeString();
+  div.innerHTML = `<div class="who">${esc(e.from)} <small>to ${esc(e.to.join(', '))} at ${time}</small>${chip}</div><pre>${esc(e.text)}</pre>`;
+  t.appendChild(div);
+  t.parentElement.scrollTop = t.parentElement.scrollHeight;
+}
+function addNote(text) {
+  const t = $('transcript');
+  const div = document.createElement('div');
+  div.className = 'note';
+  div.textContent = text;
+  t.appendChild(div);
+  t.parentElement.scrollTop = t.parentElement.scrollHeight;
+}
+
+function renderSpec() {
+  const s = state.spec;
+  if (!s) return;
+  const a = s.acceptance || {};
+  $('pane-spec').innerHTML = `
+    <div class="kv">
+      <div>Name</div><div>${esc(s.name)}</div>
+      <div>Title</div><div>${esc(s.title)}</div>
+      <div>Source</div><div>${(s.targetUrls || []).map(esc).join('<br>')}</div>
+      <div>Pagination</div><div>${esc(JSON.stringify(s.pagination))}</div>
+      <div>Min rows</div><div>${esc(a.minRows)}</div>
+      <div>Required</div><div>${esc((a.requiredNonEmpty || []).join(', '))}</div>
+      <div>Unique key</div><div>${esc(a.uniqueKey || '')}</div>
+      <div>Spot check</div><div>${a.spotCheck ? esc(`${a.spotCheck.samples} x "${a.spotCheck.field}" on ${a.spotCheck.url || s.targetUrls[0]}`) : 'none'}</div>
+    </div>
+    <table><thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
+    ${s.fields.map((f) => `<tr><td>${esc(f.name)}</td><td>${esc(JSON.stringify(f.type))}</td><td>${f.required ? 'yes' : ''}</td><td>${esc(f.description || '')}</td></tr>`).join('')}
+    </tbody></table>
+    <h2 style="margin-top:16px">Raw spec</h2><pre class="code">${esc(JSON.stringify(s, null, 2))}</pre>`;
+}
+
+function diffHtml(diff) {
+  return diff.split('\n').slice(2).map((l) => {
+    if (l.startsWith('@@')) return `<span class="hunk">${esc(l)}</span>`;
+    if (l.startsWith('+')) return `<span class="add">${esc(l)}</span>`;
+    if (l.startsWith('-')) return `<span class="del">${esc(l)}</span>`;
+    return esc(l) + '\n';
+  }).join('');
+}
+
+function renderCode() {
+  if (!state.codes.length) return;
+  const sel = state.selected ?? state.codes.length - 1;
+  const c = state.codes[sel];
+  const b = state.builds[c.iteration];
+  const v = state.verdicts.find((x) => x.iteration === c.iteration);
+  const badge = v ? (v.passed ? '<span class="chip" style="color:var(--ok)">approved</span>' : '<span class="chip" style="color:var(--bad)">rejected</span>') : '<span class="chip">pending</span>';
+  $('pane-code').innerHTML = `
+    <div class="iters">${state.codes.map((x, i) => `<button class="${i === sel ? 'active' : ''}" data-i="${i}">v${x.iteration}</button>`).join('')}
+      ${c.diff ? `<button id="toggleDiff">${state.showDiff ? 'Show full code' : 'Show diff vs v' + (c.iteration - 1)}</button>` : ''}</div>
+    <div class="meta" style="padding:0 0 8px">Build v${c.iteration} ${badge} ${b ? `builder sandbox: ${b.ok ? b.rows + ' rows in ' + b.durationMs + ' ms' : 'failed: ' + esc(String(b.error).split('\n')[0])}` : ''}</div>
+    <pre class="code">${c.diff && state.showDiff ? diffHtml(c.diff) : esc(c.code)}</pre>`;
+  $('pane-code').querySelectorAll('[data-i]').forEach((btn) => btn.addEventListener('click', () => { state.selected = Number(btn.dataset.i); renderCode(); }));
+  const t = $('toggleDiff');
+  if (t) t.addEventListener('click', () => { state.showDiff = !state.showDiff; renderCode(); });
+  $('codeCount').textContent = state.codes.length;
+}
+
+function renderVerify() {
+  if (!state.verdicts.length) return;
+  $('pane-verify').innerHTML = state.verdicts.slice().reverse().map((v) => `
+    <div class="verdict ${v.passed ? 'pass' : 'fail'}">
+      <h3>Build v${v.iteration}: ${v.passed ? 'APPROVED' : 'REJECTED'} <span class="chip">${v.stats.rows} rows</span>
+        ${v.stats.spotCheck ? `<span class="chip">spot check ${v.stats.spotCheck.matched}/${v.stats.spotCheck.checked}</span>` : ''}</h3>
+      ${v.failures.length ? `<ol>${v.failures.map((f) => `<li><b>[${esc(f.check)}]</b> ${esc(f.message)}<div class="hint">fix: ${esc(f.hint)}</div></li>`).join('')}</ol>` : '<div>All acceptance checks passed: runtime, row count, schema, required fields, uniqueness, live spot check.</div>'}
+      ${v.warnings.length ? `<div class="hint">notes: ${esc(v.warnings.join('; '))}</div>` : ''}
+    </div>`).join('');
+  $('verifyCount').textContent = state.verdicts.length;
+}
+
+function renderOutput() {
+  const o = state.output;
+  let html = '';
+  if (state.final) html += `<div class="banner ${state.final.type === 'done' ? 'ok' : 'bad'}">${state.final.type === 'done' ? 'Job complete' : 'Job failed: ' + esc(state.final.reason || '')}</div>`;
+  if (state.packaged) html += `<div class="kv"><div>Apify actor</div><div>${esc(state.packaged.dir)}</div><div>Files</div><div>${state.packaged.files.map(esc).join(', ')}</div></div>`;
+  if (o) {
+    html += `<div class="meta" style="padding:0 0 8px">${o.total} rows (showing ${o.rows.length})</div>
+    <table><thead><tr>${o.fields.map((f) => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>
+    ${o.rows.map((r) => `<tr>${o.fields.map((f) => {
+      const v = r[f];
+      const s = v === null || v === undefined ? '' : String(v);
+      return `<td title="${esc(s)}">${/^https?:\/\//.test(s) ? `<a style="color:var(--planner)" href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>` : esc(s)}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>`;
+    $('outputCount').textContent = o.total;
+  }
+  if (html) $('pane-output').innerHTML = html;
+}
+
+function handle(e) {
+  switch (e.type) {
+    case 'reset': resetState(); break;
+    case 'message': addMessage(e); break;
+    case 'agent_status': agentStatus[e.agent] = e.status === 'idle' ? (agentStatus[e.agent] === 'connected' ? 'connected' : '') : e.status; renderAgents(agentStatus); break;
+    case 'agent_error': addNote(`${e.agent} error: ${e.error.split('\n')[0]}`); break;
+    case 'job': $('meta').textContent = `job ${e.jobId} | model ${e.llm}`; break;
+    case 'spec': state.spec = e.spec; renderSpec(); showTab('spec'); break;
+    case 'code': state.codes.push(e); state.selected = null; renderCode(); showTab('code'); break;
+    case 'build_run': state.builds[e.iteration] = e; addNote(`Builder sandbox v${e.iteration}: ${e.ok ? e.rows + ' rows' : 'failed'} in ${e.durationMs} ms`); renderCode(); break;
+    case 'verdict': state.verdicts.push(e); renderVerify(); renderCode(); showTab('verify'); break;
+    case 'output': state.output = e; renderOutput(); break;
+    case 'packaged': state.packaged = e; renderOutput(); break;
+    case 'done': case 'failed': state.final = e; renderOutput(); showTab('output'); break;
+    case 'idle': $('runBtn').disabled = false; break;
+  }
+}
+
+async function loadState() {
+  const s = await fetch('/api/state').then((r) => r.json());
+  $('meta').textContent = `transport: ${s.transport} | model: ${s.model}${s.mock ? ' (canned demo, no API key needed)' : ''} | max loops: ${s.maxLoops}`;
+  $('request').value = s.defaultRequest;
+  $('runBtn').disabled = s.running || s.transport === 'band';
+  if (s.transport === 'band') $('request').placeholder = 'BAND mode: type "@Planner <request>" in the BAND room';
+  if (!s.allowCustom) $('request').readOnly = true;
+}
+
+$('runForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('runBtn').disabled = true;
+  const r = await fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ request: $('request').value }) });
+  if (!r.ok) { alert((await r.json()).error); $('runBtn').disabled = false; }
+});
+
+resetState();
+renderAgents();
+loadState();
+const es = new EventSource('/events');
+es.onmessage = (m) => handle(JSON.parse(m.data));
+</script>
+</body>
+</html>

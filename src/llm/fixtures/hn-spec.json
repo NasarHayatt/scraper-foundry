@@ -1,0 +1,27 @@
+{
+  "name": "hn-latest-stories",
+  "title": "Hacker News: Latest Stories",
+  "description": "Newest Hacker News stories with title, link, points, author, comment count and posting time.",
+  "targetUrls": ["https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=50"],
+  "sourceType": "json-api",
+  "pagination": { "type": "page-param", "param": "page", "start": 0, "maxPages": 10, "notes": "Increase page until maxItems rows are collected or hits is empty." },
+  "fields": [
+    { "name": "id", "type": "string", "required": true, "description": "objectID of the story" },
+    { "name": "title", "type": "string", "required": true, "description": "Story title" },
+    { "name": "url", "type": ["string", "null"], "required": false, "description": "External link; null for Ask HN and text posts" },
+    { "name": "hnUrl", "type": "string", "required": true, "description": "https://news.ycombinator.com/item?id=<id>" },
+    { "name": "points", "type": "integer", "required": true, "description": "Score" },
+    { "name": "author", "type": "string", "required": true, "description": "Submitter username" },
+    { "name": "commentsCount", "type": "integer", "required": true, "description": "num_comments, 0 when missing" },
+    { "name": "createdAt", "type": "string", "required": true, "description": "ISO 8601 timestamp" }
+  ],
+  "acceptance": {
+    "minRows": 100,
+    "maxRows": 1000,
+    "requiredNonEmpty": ["id", "title", "hnUrl", "author", "createdAt"],
+    "uniqueKey": "id",
+    "spotCheck": { "url": "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=50", "field": "title", "samples": 3 }
+  },
+  "input": { "maxItems": { "type": "integer", "default": 100, "description": "Maximum stories to return" } },
+  "notes": "Public Algolia API, no key needed. Results are newest first."
+}

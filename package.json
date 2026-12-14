@@ -1,0 +1,24 @@
+{
+  "name": "scraper-foundry",
+  "version": "0.1.0",
+  "description": "A multi-agent dark factory that turns a one-line data request into a verified, packaged web scraper. Planner, Builder, Verifier and Packager agents coordinate only through a BAND room.",
+  "type": "module",
+  "main": "src/factory.js",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo:local": "node src/cli/demo-local.js",
+    "demo:mock": "node src/cli/demo-local.js --mock",
+    "agents:band": "node src/cli/run-band.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@band-ai/sdk": "^4.0.1",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "diff": "^8.0.2",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0"
+  },
+  "license": "MIT"
+}
